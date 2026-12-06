@@ -5,7 +5,7 @@ Merge, deduplicate and reorder CSV files from the command line.
 [![ci](https://github.com/koprjaa/csv-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/koprjaa/csv-tools/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-AGPL--3.0-A31F34?style=flat-square)](LICENSE)
 
-## Commands
+## What it does
 
 - `merge`: combine two or more files; the header comes from the first file.
 - `dedupe`: drop duplicate rows by column name (`--column`), 0-based index (`--index`), or the full row.
