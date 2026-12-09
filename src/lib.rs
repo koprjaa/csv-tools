@@ -274,6 +274,26 @@ pub fn write_csv(
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+    // Written beside the target and renamed: `-o` may name an input, and a failed
+    // write (full disk) must not leave it truncated.
+    let mut partial = path.as_os_str().to_owned();
+    partial.push(".part");
+    let partial = Path::new(&partial);
+    let result = write_rows(parsed, partial, delimiter, comments, sanitize)
+        .and_then(|()| fs::rename(partial, path).map_err(|e| e.to_string()));
+    if result.is_err() {
+        let _ = fs::remove_file(partial);
+    }
+    result
+}
+
+fn write_rows(
+    parsed: &ParsedCsv,
+    path: &Path,
+    delimiter: char,
+    comments: bool,
+    sanitize: bool,
+) -> Result<()> {
     let mut out = BufWriter::new(fs::File::create(path).map_err(|e| e.to_string())?);
     let rows = parsed
         .comments

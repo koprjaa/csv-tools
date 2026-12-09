@@ -194,3 +194,26 @@ fn invalid_inputs_do_not_truncate_existing_output() {
         }
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_failed_write_in_place_keeps_the_input() {
+    // `-o` naming the input is a normal in-place dedupe; a write that fails part way
+    // (full disk, here a file size limit) must not leave the input truncated.
+    let dir = tempfile::tempdir().unwrap();
+    let data = format!(
+        "id\n{}",
+        (0..2000).map(|i| format!("{i}\n")).collect::<String>()
+    );
+    fs::write(dir.path().join("data"), &data).unwrap();
+    let result = Command::new("sh")
+        .current_dir(dir.path())
+        .arg("-c")
+        .arg("trap '' XFSZ; ulimit -f 8; exec \"$0\" dedupe data -o data")
+        .arg(env!("CARGO_BIN_EXE_csv-tools"))
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2), "{result:?}");
+    let kept = fs::read_to_string(dir.path().join("data")).unwrap();
+    assert!(kept == data, "input changed to {} bytes", kept.len());
+}
